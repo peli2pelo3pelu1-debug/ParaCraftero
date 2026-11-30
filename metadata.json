@@ -1,0 +1,6 @@
+{
+  "name": "VoxelOps — Gestor de Bots Minecraft 24/7",
+  "description": "Plataforma para crear, conectar y controlar bots de Minecraft Java y Bedrock 24/7 (Cracked o Premium) con auto-login, consola a color, modo manual e Inteligencia Artificial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

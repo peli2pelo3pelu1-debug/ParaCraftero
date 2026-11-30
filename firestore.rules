@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen)
+      );
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredHandle', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isStringBounded(data.displayName, 1, 64)
+        && isStringBounded(data.email, 3, 160)
+        && (!('preferredHandle' in data) || isStringBounded(data.preferredHandle, 0, 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MinecraftBot
+    function isValidMinecraftBot(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'edition', 'accountType', 'mode247',
+          'serverHost', 'serverPort', 'version', 'authServerEnabled',
+          'authPassword', 'hasRegistered', 'status', 'antiAfkEnabled',
+          'antiAfkIntervalSec', 'manualMode', 'aiEnabled', 'aiModel',
+          'aiCustomModelName', 'aiThinkingEnabled', 'aiCooldownSec',
+          'aiTargetMode', 'aiAllowedPlayers', 'aiSystemPrompt',
+          'aiCommandPolicy', 'aiAllowedCommands', 'aiBlockedCommands',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'edition', 'accountType', 'mode247',
+          'serverHost', 'serverPort', 'version', 'authServerEnabled',
+          'authPassword', 'hasRegistered', 'status', 'antiAfkEnabled',
+          'antiAfkIntervalSec', 'autoRespawn', 'manualMode', 'aiEnabled', 'aiModel',
+          'aiCustomModelName', 'aiThinkingEnabled', 'aiCooldownSec',
+          'aiTargetMode', 'aiAllowedPlayers', 'aiSystemPrompt',
+          'aiCommandPolicy', 'aiAllowedCommands', 'aiBlockedCommands',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isStringBounded(data.name, 3, 16)
+        && data.name.matches('^[a-zA-Z0-9_]{3,16}$')
+        && data.edition in ['java', 'bedrock']
+        && data.accountType in ['cracked', 'premium']
+        && data.mode247 is bool
+        && isStringBounded(data.serverHost, 1, 128)
+        && data.serverPort is int && data.serverPort >= 1 && data.serverPort <= 65535
+        && isStringBounded(data.version, 1, 24)
+        && data.authServerEnabled is bool
+        && isStringBounded(data.authPassword, 0, 64)
+        && data.hasRegistered is bool
+        && data.status in ['offline', 'connecting', 'authenticating', 'online']
+        && data.antiAfkEnabled is bool
+        && data.antiAfkIntervalSec is int && data.antiAfkIntervalSec >= 5 && data.antiAfkIntervalSec <= 300
+        && (!('autoRespawn' in data) || data.autoRespawn is bool)
+        && data.manualMode is bool
+        && data.aiEnabled is bool
+        && isStringBounded(data.aiModel, 1, 64)
+        && isStringBounded(data.aiCustomModelName, 0, 80)
+        && data.aiThinkingEnabled is bool
+        && data.aiCooldownSec is int && data.aiCooldownSec >= 5 && data.aiCooldownSec <= 600
+        && data.aiTargetMode in ['all', 'mentions', 'whitelist']
+        && isStringListBounded(data.aiAllowedPlayers, 30, 16)
+        && isStringBounded(data.aiSystemPrompt, 0, 1000)
+        && data.aiCommandPolicy in ['chat_only', 'safe_only', 'custom']
+        && isStringListBounded(data.aiAllowedCommands, 30, 32)
+        && isStringListBounded(data.aiBlockedCommands, 30, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: BotLogEntry
+    function isValidBotLog(data) {
+      return data.keys().hasAll(['ownerId', 'type', 'sender', 'rawText', 'cleanText', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'type', 'sender', 'rawText', 'cleanText', 'createdAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.type in ['chat', 'system', 'auth', 'movement', 'ai', 'command', 'error']
+        && isStringBounded(data.sender, 0, 32)
+        && isStringBounded(data.rawText, 1, 500)
+        && isStringBounded(data.cleanText, 1, 500)
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII isolated per owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredHandle', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Bots Collection
+    match /bots/{botId} {
+      allow get: if isValidId(botId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(botId)
+        && isVerifiedUser()
+        && isValidMinecraftBot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(botId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMinecraftBot(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update connection/auth state
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'hasRegistered', 'updatedAt']) ||
+          // Action: Toggle manual, respawn, or anti-AFK controls
+          incoming().diff(existing()).affectedKeys().hasOnly(['manualMode', 'antiAfkEnabled', 'antiAfkIntervalSec', 'autoRespawn', 'updatedAt']) ||
+          // Action: Update AI settings and command permissions
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'aiEnabled', 'aiModel', 'aiCustomModelName', 'aiThinkingEnabled',
+            'aiCooldownSec', 'aiTargetMode', 'aiAllowedPlayers', 'aiSystemPrompt',
+            'aiCommandPolicy', 'aiAllowedCommands', 'aiBlockedCommands', 'updatedAt'
+          ]) ||
+          // Action: Update general server and identity config
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'edition', 'accountType', 'mode247', 'serverHost',
+            'serverPort', 'version', 'authServerEnabled', 'authPassword', 'hasRegistered', 'autoRespawn', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(botId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      // Bot Console & Chat Logs Subcollection
+      match /logs/{logId} {
+        allow get: if isValidId(botId) && isValidId(logId) && isVerifiedUser()
+          && get(/databases/$(database)/documents/bots/$(botId)).data.ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(botId) && isValidId(logId) && isVerifiedUser()
+          && isValidBotLog(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/bots/$(botId))
+          && get(/databases/$(database)/documents/bots/$(botId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(botId) && isValidId(logId) && isVerifiedUser()
+          && get(/databases/$(database)/documents/bots/$(botId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

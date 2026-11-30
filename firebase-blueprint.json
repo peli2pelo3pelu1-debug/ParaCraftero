@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated operator profile for the Minecraft Bot Manager.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Operator display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified Google email address."
+        },
+        "preferredHandle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Optional Minecraft operator handle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "MinecraftBot": {
+      "title": "MinecraftBot",
+      "description": "Persistent configuration and runtime state for a 24/7 Minecraft Java or Bedrock bot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the bot owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]{3,16}$",
+          "description": "In-game username of the bot."
+        },
+        "edition": {
+          "type": "string",
+          "enum": ["java", "bedrock"],
+          "description": "Minecraft server edition."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["cracked", "premium"],
+          "description": "Cracked (no-premium) or Premium account mode."
+        },
+        "mode247": {
+          "type": "boolean",
+          "description": "Whether the bot stays connected 24/7 with automatic reconnect."
+        },
+        "serverHost": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Server IP or domain hostname."
+        },
+        "serverPort": {
+          "type": "integer",
+          "description": "Server port (25565 for Java, 19132 for Bedrock)."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Target Minecraft protocol version."
+        },
+        "authServerEnabled": {
+          "type": "boolean",
+          "description": "Whether the server requires /register and /login authentication."
+        },
+        "authPassword": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Password used for /register and /login."
+        },
+        "hasRegistered": {
+          "type": "boolean",
+          "description": "True once /register has completed on this server so reconnects use /login."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["offline", "connecting", "authenticating", "online"],
+          "description": "Current connection lifecycle status."
+        },
+        "antiAfkEnabled": {
+          "type": "boolean",
+          "description": "Enables periodic anti-AFK actions."
+        },
+        "antiAfkIntervalSec": {
+          "type": "integer",
+          "description": "Interval in seconds between anti-AFK actions."
+        },
+        "autoRespawn": {
+          "type": "boolean",
+          "description": "Automatically respawn on death when true, or wait for manual respawn when false."
+        },
+        "manualMode": {
+          "type": "boolean",
+          "description": "Enables blind manual telemetry control mode."
+        },
+        "aiEnabled": {
+          "type": "boolean",
+          "description": "Enables AI auto-responder in server chat."
+        },
+        "aiModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Selected AI language model identifier."
+        },
+        "aiCustomModelName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Custom model identifier or persona label."
+        },
+        "aiThinkingEnabled": {
+          "type": "boolean",
+          "description": "Enables deep reasoning thinking mode."
+        },
+        "aiCooldownSec": {
+          "type": "integer",
+          "description": "Minimum cooldown in seconds between AI replies (minimum 5)."
+        },
+        "aiTargetMode": {
+          "type": "string",
+          "enum": ["all", "mentions", "whitelist"],
+          "description": "Which players the AI responds to."
+        },
+        "aiAllowedPlayers": {
+          "type": "array",
+          "description": "Whitelisted player usernames for AI responses."
+        },
+        "aiSystemPrompt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Custom instructions for AI behavior."
+        },
+        "aiCommandPolicy": {
+          "type": "string",
+          "enum": ["chat_only", "safe_only", "custom"],
+          "description": "Command execution restriction policy for AI."
+        },
+        "aiAllowedCommands": {
+          "type": "array",
+          "description": "Commands permitted for AI execution."
+        },
+        "aiBlockedCommands": {
+          "type": "array",
+          "description": "Commands strictly blocked from AI execution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "edition",
+        "accountType",
+        "mode247",
+        "serverHost",
+        "serverPort",
+        "version",
+        "authServerEnabled",
+        "authPassword",
+        "hasRegistered",
+        "status",
+        "antiAfkEnabled",
+        "antiAfkIntervalSec",
+        "manualMode",
+        "aiEnabled",
+        "aiModel",
+        "aiCustomModelName",
+        "aiThinkingEnabled",
+        "aiCooldownSec",
+        "aiTargetMode",
+        "aiAllowedPlayers",
+        "aiSystemPrompt",
+        "aiCommandPolicy",
+        "aiAllowedCommands",
+        "aiBlockedCommands",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BotLogEntry": {
+      "title": "BotLogEntry",
+      "description": "Console or chat entry recorded for a Minecraft bot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["chat", "system", "auth", "movement", "ai", "command", "error"]
+        },
+        "sender": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "rawText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "cleanText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "type", "sender", "rawText", "cleanText", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile isolated per authenticated user."
+    },
+    "/bots/{botId}": {
+      "schema": { "$ref": "#/entities/MinecraftBot" },
+      "description": "Owned Minecraft bot configurations and state."
+    },
+    "/bots/{botId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/BotLogEntry" },
+      "description": "Persistent console and colorized chat log history for each bot."
+    }
+  }
+}
